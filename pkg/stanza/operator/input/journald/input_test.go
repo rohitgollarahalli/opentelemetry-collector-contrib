@@ -11,6 +11,7 @@ import (
 	"errors"
 	"io"
 	"os/exec"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -238,6 +239,50 @@ func TestBuildConfigArgs(t *testing.T) {
 				}
 			},
 			ExpectedError: "'-SYSTEMD_UNIT' is not a valid Systemd field name",
+		},
+		{
+			Name: "match with digits",
+			Config: func(cfg *Config) {
+				cfg.Matches = []MatchConfig{
+					{
+						"HTTP2_STATUS": "500",
+					},
+				}
+			},
+			Expected: []string{"--utc", "--output=json", "--follow", "--lines=0", "--priority", "info", "HTTP2_STATUS=500"},
+		},
+		{
+			Name: "match starting with digit",
+			Config: func(cfg *Config) {
+				cfg.Matches = []MatchConfig{
+					{
+						"2FIELD": "x",
+					},
+				}
+			},
+			ExpectedError: "'2FIELD' is not a valid Systemd field name",
+		},
+		{
+			Name: "match longer than 64 characters",
+			Config: func(cfg *Config) {
+				cfg.Matches = []MatchConfig{
+					{
+						strings.Repeat("A", 65): "x",
+					},
+				}
+			},
+			ExpectedError: "'" + strings.Repeat("A", 65) + "' is not a valid Systemd field name",
+		},
+		{
+			Name: "match of exactly 64 characters",
+			Config: func(cfg *Config) {
+				cfg.Matches = []MatchConfig{
+					{
+						strings.Repeat("A", 64): "x",
+					},
+				}
+			},
+			Expected: []string{"--utc", "--output=json", "--follow", "--lines=0", "--priority", "info", strings.Repeat("A", 64) + "=x"},
 		},
 		{
 			Name: "units and matches",

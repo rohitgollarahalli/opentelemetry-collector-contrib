@@ -153,7 +153,9 @@ func (c Config) buildArgs() ([]string, error) {
 }
 
 func buildMatchConfig(mc MatchConfig) ([]string, error) {
-	re := regexp.MustCompile("^[_A-Z]+$")
+	// Mirrors systemd's journal_field_valid: A-Z, 0-9 and _, not starting
+	// with a digit, at most 64 characters.
+	re := regexp.MustCompile("^[_A-Z][_A-Z0-9]{0,63}$")
 
 	// Sort keys to be consistent with every run and to be predictable for tests
 	sortedKeys := make([]string, 0, len(mc))
